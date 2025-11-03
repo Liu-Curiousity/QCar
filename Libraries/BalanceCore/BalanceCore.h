@@ -18,8 +18,8 @@
 
 class BalanceCore {
 public:
-    BalanceCore(QD4310& leftWheel, QD4310& rightWheel, const PID& PID_upright) :
-        leftWheel(leftWheel), rightWheel(rightWheel), PID_upright(PID_upright) {}
+    BalanceCore(QD4310& leftWheel, QD4310& rightWheel, const PID& PID_upright, const PID& PID_speed) :
+        leftWheel(leftWheel), rightWheel(rightWheel), PID_upright(PID_upright), PID_speed(PID_speed) {}
 
     void enable() {
         leftWheel.enable();
@@ -41,14 +41,17 @@ public:
     void Ctrl_ISR(const float roll_angle) {
         if (!enabled) return;
 
-        leftWheel.setCurrent(0);
-        // rightWheel.setCurrent(0);
+        auto upright_current = PID_upright.calc(roll_angle);
+        auto speed_current = PID_speed.calc(leftWheel.speed - rightWheel.speed);
+        leftWheel.setCurrent(upright_current + speed_current);
+        rightWheel.setCurrent(-upright_current - speed_current);
     }
 
 private:
     QD4310& leftWheel;
     QD4310& rightWheel;
     PID PID_upright;
+    PID PID_speed;
 
     bool enabled{false};
 };

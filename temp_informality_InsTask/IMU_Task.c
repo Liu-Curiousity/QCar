@@ -5,9 +5,9 @@
   * @brief      use bmi088 to calculate the euler angle. no use ist8310, so only
   *             enable data ready pin to save cpu time.enalbe bmi088 data ready
   *             enable spi DMA to save the time spi transmit
-  *             Ö÷ÒªÀûÓÃÍÓÂÝÒÇbmi088£¬´ÅÁ¦¼Æist8310£¬Íê³É×ËÌ¬½âËã£¬µÃ³öÅ·À­½Ç£¬
-  *             Ìá¹©Í¨¹ýbmi088µÄdata ready ÖÐ¶ÏÍê³ÉÍâ²¿´¥·¢£¬¼õÉÙÊý¾ÝµÈ´ýÑÓ³Ù
-  *             Í¨¹ýDMAµÄSPI´«Êä½ÚÔ¼CPUÊ±¼ä.
+  *             ï¿½ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½bmi088ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ist8310ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¬ï¿½ï¿½ï¿½ã£¬ï¿½Ã³ï¿½Å·ï¿½ï¿½ï¿½Ç£ï¿½
+  *             ï¿½á¹©Í¨ï¿½ï¿½bmi088ï¿½ï¿½data ready ï¿½Ð¶ï¿½ï¿½ï¿½ï¿½ï¿½â²¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÝµÈ´ï¿½ï¿½Ó³ï¿½
+  *             Í¨ï¿½ï¿½DMAï¿½ï¿½SPIï¿½ï¿½ï¿½ï¿½ï¿½Ô¼CPUÊ±ï¿½ï¿½.
   * @note
   * @history
   *  Version    Date            Author          Modification
@@ -20,21 +20,21 @@
   ==============================================================================
   @endverbatim
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  //---------------------------ÏÂÃæÊÇ³éÏóµÄÐíÌúÍ·ÔÚ½²»°¡ý-----------------------------------//
-  *2022.7.02 ÌìÆøÈÈµÄÒªÃü ÐÄÇéºÜ²»ÃÀÀö
-  *1¡¢ÏÖÔÚµÄ´úÂëyawÖá´æÔÚÁãÆ®Çé¿ö Èç¹ûÆôÓÃ´ÅÁ¦¼ÆÄÜ½â¾ö£¬µ«ÊÇ´ÅÁ¦¼ÆÊÕÁ²ºÜÂý²¢ÇÒÇ°ÆÚµÄÁã
-  *Æ®Ê®·Ö³éÏó£¨¸Ã³µÒ»´ÎdebugÖµ¸üÐÂÁãÆ®1¶È¶à£¬Ê®·Ö³éÏó£©
-  *2¡¢ÆôÓÃ´ÅÁ¦¼Æ¾ÍÊÇ³õÊ¼»¯´ÅÁ¦¼Æ²¢ÇÒ°Ñist8310_read_mag(ist8310_real_data.mag)º¯ÊýÈ¡Ïû×¢ÊÍ
-  *Èç¹ûÄãºÃÆæ ¿ÉÒÔÈ¡Ïû×¢ÊÍ¿´¿´Ð§¹û È»ºó¾ÍÄÜÀí½âÎÒÎªÊ²Ã´²»ÆôÓÃÁË£¨°¢ÃÅ£©
-  *3¡¢¶Ô±È¹Ù·½´úÂë»á·¢ÏÖ¹Ù·½Àý³ÌÀïgyro_update_flagÓÃÁËIMU_NOTIFY_SHFITS
-  *µ«ÊÇÏàÐÅÎÒ ²»ÊÇÕâÀï³­´íÁËÓÃ³ÉÁËIMU_UPDATE_SHFITS Èç¹ûÄãºÃÆæÎªÊ²Ã´ ¿ÉÒÔ¸Ä»ØÈ¥ÊÔÊÔ£¨Î¢Ð¦.jpg£©
-  *4¡¢ÄÇ¸ö¹Ù·½ËùÑÔµÄ½â¾öÁãÆ®µÄ´úÂëÃ»¸öÂÑÓÃ ÄãÖ»ÒªÏ¸¿´´úÂë ¾Í»á·¢ÏÖÖµ¸ù±¾Ã»´«³öÀ´£¨²»¹ý¹Ù·½ºê¶¨ÒåÁË
-  *Õâ¸öº¯Êý²¢ÇÒÔÚÐ£×¼º¯ÊýÀïÓÃÁËËû µ«ÊÇ²¢Ã»ÓÐµ÷ÓÃÄÇ¸öÐ£×¼º¯Êý ×ÜÖ®¾ÍÊÇ¹Ù·½°ÚÀÃÀý³ÌÃ»Ð´Ò²²»ÖªµÀËû
-  *µ½µ×ÔÚ¸ÉÊ²Ã´ÓÚÊÇ·ÅÆúÊ¹ÓÃÁË£©
-  *5¡¢Õä°®ÉúÃü Ô¶ÀëÍÓÂÝÒÇ °¢ÃÅ
+  //---------------------------ï¿½ï¿½ï¿½ï¿½ï¿½Ç³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Í·ï¿½Ú½ï¿½ï¿½ï¿½ï¿½ï¿½-----------------------------------//
+  *2022.7.02 ï¿½ï¿½ï¿½ï¿½ï¿½Èµï¿½Òªï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ü²ï¿½ï¿½ï¿½ï¿½ï¿½
+  *1ï¿½ï¿½ï¿½ï¿½ï¿½ÚµÄ´ï¿½ï¿½ï¿½yawï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ü½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç°ï¿½Úµï¿½ï¿½ï¿½
+  *Æ®Ê®ï¿½Ö³ï¿½ï¿½ó£¨¸Ã³ï¿½Ò»ï¿½ï¿½debugÖµï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®1ï¿½È¶à£¬Ê®ï¿½Ö³ï¿½ï¿½ï¿½
+  *2ï¿½ï¿½ï¿½ï¿½ï¿½Ã´ï¿½ï¿½ï¿½ï¿½Æ¾ï¿½ï¿½Ç³ï¿½Ê¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ²ï¿½ï¿½Ò°ï¿½ist8310_read_mag(ist8310_real_data.mag)ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½×¢ï¿½ï¿½
+  *ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½È¡ï¿½ï¿½×¢ï¿½Í¿ï¿½ï¿½ï¿½Ð§ï¿½ï¿½ È»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎªÊ²Ã´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ë£ï¿½ï¿½ï¿½ï¿½Å£ï¿½
+  *3ï¿½ï¿½ï¿½Ô±È¹Ù·ï¿½ï¿½ï¿½ï¿½ï¿½á·¢ï¿½Ö¹Ù·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½gyro_update_flagï¿½ï¿½ï¿½ï¿½IMU_NOTIFY_SHFITS
+  *ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï³­ï¿½ï¿½ï¿½ï¿½ï¿½Ã³ï¿½ï¿½ï¿½IMU_UPDATE_SHFITS ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎªÊ²Ã´ ï¿½ï¿½ï¿½Ô¸Ä»ï¿½È¥ï¿½ï¿½ï¿½Ô£ï¿½Î¢Ð¦.jpgï¿½ï¿½
+  *4ï¿½ï¿½ï¿½Ç¸ï¿½ï¿½Ù·ï¿½ï¿½ï¿½ï¿½ÔµÄ½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½Ä´ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ö»ÒªÏ¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Í»á·¢ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù·ï¿½ï¿½ê¶¨ï¿½ï¿½ï¿½ï¿½
+  *ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ð£×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ç²ï¿½Ã»ï¿½Ðµï¿½ï¿½ï¿½ï¿½Ç¸ï¿½Ð£×¼ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ö®ï¿½ï¿½ï¿½Ç¹Ù·ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã»Ð´Ò²ï¿½ï¿½Öªï¿½ï¿½ï¿½ï¿½
+  *ï¿½ï¿½ï¿½ï¿½ï¿½Ú¸ï¿½Ê²Ã´ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½Ê¹ï¿½ï¿½ï¿½Ë£ï¿½
+  *5ï¿½ï¿½ï¿½ä°®ï¿½ï¿½ï¿½ï¿½ Ô¶ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
   */
-//2023.9 ½«ÍÓÂÝÒÇ¸ÄÎªÄÏº½°æ±¾
-//2024.10 ÄÜÓÃ¾ÍÐÐ£¬±ðÏ¹¸Ä£¬Òª±»ÕâÍÓÂÝÒÇ·³ËÀ
+//2023.9 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç¸ï¿½Îªï¿½Ïºï¿½ï¿½æ±¾
+//2024.10 ï¿½ï¿½ï¿½Ã¾ï¿½ï¿½Ð£ï¿½ï¿½ï¿½Ï¹ï¿½Ä£ï¿½Òªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ï¿½ï¿½
 #include "IMU_Task.h"
 #include "main.h"
 #include "cmsis_os.h"
@@ -56,7 +56,7 @@
 //#include "vision.h"
 
 #define PI 3.1415926f
-#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    //pwm¸ø¶¨
+#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    //pwmï¿½ï¿½ï¿½ï¿½
 #define BMI088_BOARD_INSTALL_SPIN_MATRIX    \
     {1.0f, 0.0f, 0.0f},                     \
     {0.0f, 1.0f, 0.0f},                     \
@@ -69,12 +69,12 @@
     {0.0f, 0.0f, 1.0f}                      \
 	
 /**
-  * @brief          Ðý×ªÍÓÂÝÒÇ,¼ÓËÙ¶È¼ÆºÍ´ÅÁ¦¼Æ,²¢¼ÆËãÁãÆ¯,ÒòÎªÉè±¸ÓÐ²»Í¬°²×°·½Ê½
-  * @param[out]     gyro: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[out]     accel: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[out]     mag: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[in]      bmi088: ÍÓÂÝÒÇºÍ¼ÓËÙ¶È¼ÆÊý¾Ý
-  * @param[in]      ist8310: ´ÅÁ¦¼ÆÊý¾Ý
+  * @brief          ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ù¶È¼ÆºÍ´ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯,ï¿½ï¿½Îªï¿½è±¸ï¿½Ð²ï¿½Í¬ï¿½ï¿½×°ï¿½ï¿½Ê½
+  * @param[out]     gyro: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[out]     accel: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[out]     mag: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[in]      bmi088: ï¿½ï¿½ï¿½ï¿½ï¿½ÇºÍ¼ï¿½ï¿½Ù¶È¼ï¿½ï¿½ï¿½ï¿½ï¿½
+  * @param[in]      ist8310: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   * @retval         none
   */
 static void imu_cali_slove(float gyro[3], float accel[3], float mag[3], bmi088_real_data_t *bmi088, ist8310_real_data_t *ist8310);
@@ -85,8 +85,8 @@ static void imu_cali_slove(float gyro[3], float accel[3], float mag[3], bmi088_r
   * @retval         none
   */
 /**
-  * @brief          ¿ØÖÆbmi088µÄÎÂ¶È
-  * @param[in]      temp:bmi088µÄÎÂ¶È
+  * @brief          ï¿½ï¿½ï¿½ï¿½bmi088ï¿½ï¿½ï¿½Â¶ï¿½
+  * @param[in]      temp:bmi088ï¿½ï¿½ï¿½Â¶ï¿½
   * @retval         none
   */
 static void imu_temp_control(float temp);
@@ -97,8 +97,8 @@ static void imu_temp_control(float temp);
   * @retval         none
   */
 /**
-  * @brief          ¸ù¾Ýimu_update_flagµÄÖµ¿ªÆôSPI DMA
-  * @param[in]      temp:bmi088µÄÎÂ¶È
+  * @brief          ï¿½ï¿½ï¿½ï¿½imu_update_flagï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½SPI DMA
+  * @param[in]      temp:bmi088ï¿½ï¿½ï¿½Â¶ï¿½
   * @retval         none
   */
 static void imu_cmd_spi_dma(void);
@@ -156,9 +156,9 @@ imu_chass IMU_Chass_MSG;
 imu_chass_can IMU_CHASS_CAN;
 static uint8_t first_temperate;
 PID_struct_t imu_temp_pid;
-static const float timing_time = 0.001f;   //tast run time , unit s.ÈÎÎñÔËÐÐµÄÊ±¼ä µ¥Î» s
+static const float timing_time = 0.001f;   //tast run time , unit s.ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ðµï¿½Ê±ï¿½ï¿½ ï¿½ï¿½Î» s
 
-//¼ÓËÙ¶È¼ÆµÍÍ¨ÂË²¨
+//ï¿½ï¿½ï¿½Ù¶È¼Æµï¿½Í¨ï¿½Ë²ï¿½
 static float accel_fliter_1[3] = {0.0f, 0.0f, 0.0f};
 static float accel_fliter_2[3] = {0.0f, 0.0f, 0.0f};
 static float accel_fliter_3[3] = {0.0f, 0.0f, 0.0f};
@@ -168,7 +168,7 @@ float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
 float INS_accel[3] = {0.0f, 0.0f, 0.0f};
 float INS_mag[3] = {0.0f, 0.0f, 0.0f};
 float INS_quat[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-float INS_angle[3];      //euler angle, unit rad.Å·À­½Ç µ¥Î» rad
+float INS_angle[3];      //euler angle, unit rad.Å·ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Î» rad
 float INS_angle_deg[3] = {0.0f, 0.0f, 0.0f};
 
 float IMU_angle[3];
@@ -186,7 +186,7 @@ float yaw_offset;
   * @retval         none
   */
 /**
-  * @brief          imuÈÎÎñ, ³õÊ¼»¯ bmi088, ist8310, ¼ÆËãÅ·À­½Ç
+  * @brief          imuï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½Ê¼ï¿½ï¿½ bmi088, ist8310, ï¿½ï¿½ï¿½ï¿½Å·ï¿½ï¿½ï¿½ï¿½
   * @param[in]      pvParameters: NULL
   * @retval         none
   */
@@ -217,7 +217,7 @@ void InsTask(void const *pvParameters)
 //   accel_fliter_1[2] = accel_fliter_2[2] = accel_fliter_3[2] = bmi088_real_data.accel[2];//z
 
     //get the handle of task
-    //»ñÈ¡µ±Ç°ÈÎÎñµÄÈÎÎñ¾ä±ú£¬
+    //ï¿½ï¿½È¡ï¿½ï¿½Ç°ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
     InsTask_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
 
     //set spi frequency
@@ -237,9 +237,9 @@ void InsTask(void const *pvParameters)
     while(1)
     {
 //        IMU_task_add++;
-        currentTime = xTaskGetTickCount(); //µ±Ç°ÏµÍ³Ê±¼ä
+        currentTime = xTaskGetTickCount(); //ï¿½ï¿½Ç°ÏµÍ³Ê±ï¿½ï¿½
         //wait spi DMA tansmit done
-        //µÈ´ýSPI DMA´«Êä
+        //ï¿½È´ï¿½SPI DMAï¿½ï¿½ï¿½ï¿½
         while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS)
         {
         }
@@ -275,7 +275,7 @@ void InsTask(void const *pvParameters)
         }
 
         imu_cali_slove(INS_gyro, INS_accel, INS_mag, &bmi088_real_data, &ist8310_real_data);
-        //¼ÓËÙ¶È¼ÆµÍÍ¨ÂË²¨
+        //ï¿½ï¿½ï¿½Ù¶È¼Æµï¿½Í¨ï¿½Ë²ï¿½
         accel_fliter_1[0] = accel_fliter_2[0];
         accel_fliter_2[0] = accel_fliter_3[0];
 
@@ -293,7 +293,7 @@ void InsTask(void const *pvParameters)
 
         AHRS_update(INS_quat, timing_time, INS_gyro, accel_fliter_3, INS_mag);
         get_angle(INS_quat, INS_angle + INS_YAW_ADDRESS_OFFSET, INS_angle + INS_PITCH_ADDRESS_OFFSET, INS_angle + INS_ROLL_ADDRESS_OFFSET);
-		//ÏûÁãÆ®
+		//ï¿½ï¿½ï¿½ï¿½Æ®
 		static int pre_tick = 0;
 		int tick = HAL_GetTick();
 		if (pre_tick)
@@ -308,12 +308,12 @@ void InsTask(void const *pvParameters)
 }
 
 /**
-  * @brief          Ðý×ªÍÓÂÝÒÇ,¼ÓËÙ¶È¼ÆºÍ´ÅÁ¦¼Æ,²¢¼ÆËãÁãÆ¯,ÒòÎªÉè±¸ÓÐ²»Í¬°²×°·½Ê½
-  * @param[out]     gyro: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[out]     accel: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[out]     mag: ¼ÓÉÏÁãÆ¯ºÍÐý×ª
-  * @param[in]      bmi088: ÍÓÂÝÒÇºÍ¼ÓËÙ¶È¼ÆÊý¾Ý
-  * @param[in]      ist8310: ´ÅÁ¦¼ÆÊý¾Ý
+  * @brief          ï¿½ï¿½×ªï¿½ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½Ù¶È¼ÆºÍ´ï¿½ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯,ï¿½ï¿½Îªï¿½è±¸ï¿½Ð²ï¿½Í¬ï¿½ï¿½×°ï¿½ï¿½Ê½
+  * @param[out]     gyro: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[out]     accel: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[out]     mag: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½ï¿½×ª
+  * @param[in]      bmi088: ï¿½ï¿½ï¿½ï¿½ï¿½ÇºÍ¼ï¿½ï¿½Ù¶È¼ï¿½ï¿½ï¿½ï¿½ï¿½
+  * @param[in]      ist8310: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
   * @retval         none
   */
 static void imu_cali_slove(float gyro[3], float accel[3], float mag[3], bmi088_real_data_t *bmi088, ist8310_real_data_t *ist8310)
@@ -336,10 +336,10 @@ void AHRS_init(float quat[4], float accel[3], float mag[3])
 }
 
 /**
-  * @brief          ¼ÆËãÍÓÂÝÒÇÁãÆ¯
-  * @param[out]     gyro_offset:¼ÆËãÁãÆ¯
-  * @param[in]      gyro:½ÇËÙ¶ÈÊý¾Ý
-  * @param[out]     offset_time_count: ×Ô¶¯¼Ó1
+  * @brief          ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯
+  * @param[out]     gyro_offset:ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ¯
+  * @param[in]      gyro:ï¿½ï¿½ï¿½Ù¶ï¿½ï¿½ï¿½ï¿½ï¿½
+  * @param[out]     offset_time_count: ï¿½Ô¶ï¿½ï¿½ï¿½1
   * @retval         none
   */
 void gyro_offset_calc(float gyro_offset[3], float gyro[3], uint16_t *offset_time_count)
@@ -364,10 +364,10 @@ void gyro_offset_calc(float gyro_offset[3], float gyro[3], uint16_t *offset_time
   * @retval         none
   */
 /**
-  * @brief          Ð£×¼ÍÓÂÝÒÇ
-  * @param[out]     ÍÓÂÝÒÇµÄ±ÈÀýÒò×Ó£¬1.0fÎªÄ¬ÈÏÖµ£¬²»ÐÞ¸Ä
-  * @param[out]     ÍÓÂÝÒÇµÄÁãÆ¯£¬²É¼¯ÍÓÂÝÒÇµÄ¾²Ö¹µÄÊä³ö×÷Îªoffset
-  * @param[out]     ÍÓÂÝÒÇµÄÊ±¿Ì£¬Ã¿´ÎÔÚgyro_offsetµ÷ÓÃ»á¼Ó1,
+  * @brief          Ð£×¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+  * @param[out]     ï¿½ï¿½ï¿½ï¿½ï¿½ÇµÄ±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ó£ï¿½1.0fÎªÄ¬ï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½ï¿½Þ¸ï¿½
+  * @param[out]     ï¿½ï¿½ï¿½ï¿½ï¿½Çµï¿½ï¿½ï¿½Æ¯ï¿½ï¿½ï¿½É¼ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÇµÄ¾ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Îªoffset
+  * @param[out]     ï¿½ï¿½ï¿½ï¿½ï¿½Çµï¿½Ê±ï¿½Ì£ï¿½Ã¿ï¿½ï¿½ï¿½ï¿½gyro_offsetï¿½ï¿½ï¿½Ã»ï¿½ï¿½1,
   * @retval         none
   */
 void INS_cali_gyro(float cali_scale[3], float cali_offset[3], uint16_t *time_count)
@@ -404,7 +404,7 @@ void AHRS_update(float quat[4], float time, float gyro[3], float accel[3], float
     MahonyAHRSupdateIMU(quat, gyro[0], gyro[1], gyro[2], accel[0], accel[1], accel[2]);
 }
 
-//½øÐÐËÄÔªËØ½âËãÇóµÃÅ·À­½Ç
+//ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ôªï¿½Ø½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Å·ï¿½ï¿½ï¿½ï¿½
 void get_angle(float q[4], float *yaw, float *pitch, float *roll)
 {
     *yaw = atan2f(2.0f * (q[0] * q[3] + q[1] * q[2]), 2.0f * (q[0] * q[0] + q[1] * q[1]) - 1.0f);
@@ -417,8 +417,8 @@ void get_angle(float q[4], float *yaw, float *pitch, float *roll)
   * @retval         none
   */
 /**
-  * @brief          ¿ØÖÆbmi088µÄÎÂ¶È
-  * @param[in]      temp:bmi088µÄÎÂ¶È
+  * @brief          ï¿½ï¿½ï¿½ï¿½bmi088ï¿½ï¿½ï¿½Â¶ï¿½
+  * @param[in]      temp:bmi088ï¿½ï¿½ï¿½Â¶ï¿½
   * @retval         none
   */
 static void imu_temp_control(float temp)
@@ -437,14 +437,14 @@ static void imu_temp_control(float temp)
     }
     else
     {
-        //ÔÚÃ»ÓÐ´ïµ½ÉèÖÃµÄÎÂ¶È£¬Ò»Ö±×î´ó¹¦ÂÊ¼ÓÈÈ
+        //ï¿½ï¿½Ã»ï¿½Ð´ïµ½ï¿½ï¿½ï¿½Ãµï¿½ï¿½Â¶È£ï¿½Ò»Ö±ï¿½ï¿½ï¿½ï¿½Ê¼ï¿½ï¿½ï¿½
         //in beginning, max power
         if (temp > 45.0f)
         {
             temp_constant_time++;
             if (temp_constant_time > 200)
             {
-                //´ïµ½ÉèÖÃÎÂ¶È£¬½«»ý·ÖÏîÉèÖÃÎªÒ»°ë×î´ó¹¦ÂÊ£¬¼ÓËÙÊÕÁ²
+                //ï¿½ïµ½ï¿½ï¿½ï¿½ï¿½ï¿½Â¶È£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎªÒ»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ê£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
                 //
                 first_temperate = 1;
                 imu_temp_pid.i_out = MPU6500_TEMP_PWM_MAX / 2.0f;
@@ -490,7 +490,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     else if(GPIO_Pin == GPIO_PIN_0)
     {
         //wake up the task
-        //»½ÐÑÈÎÎñ
+        //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
         if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
         {
             static BaseType_t xHigherPriorityTaskWoken;
@@ -510,13 +510,13 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
   * @retval         none
   */
 /**
-  * @brief          ¸ù¾Ýimu_update_flagµÄÖµ¿ªÆôSPI DMA
-  * @param[in]      temp:bmi088µÄÎÂ¶È
+  * @brief          ï¿½ï¿½ï¿½ï¿½imu_update_flagï¿½ï¿½Öµï¿½ï¿½ï¿½ï¿½SPI DMA
+  * @param[in]      temp:bmi088ï¿½ï¿½ï¿½Â¶ï¿½
   * @retval         none
   */
 static void imu_cmd_spi_dma(void)
 {
-    //¿ªÆôÍÓÂÝÒÇµÄDMA´«Êä
+    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Çµï¿½DMAï¿½ï¿½ï¿½ï¿½
     if( (gyro_update_flag & (1 << IMU_DR_SHFITS) ) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) && !(hspi1.hdmarx->Instance->CR & DMA_SxCR_EN)
             && !(accel_update_flag & (1 << IMU_SPI_SHFITS)) && !(accel_temp_update_flag & (1 << IMU_SPI_SHFITS)))
     {
@@ -527,7 +527,7 @@ static void imu_cmd_spi_dma(void)
         SPI1_DMA_enable((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGHT);
         return;
     }
-    //¿ªÆô¼ÓËÙ¶È¼ÆµÄDMA´«Êä
+    //ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ù¶È¼Æµï¿½DMAï¿½ï¿½ï¿½ï¿½
     if((accel_update_flag & (1 << IMU_DR_SHFITS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) && !(hspi1.hdmarx->Instance->CR & DMA_SxCR_EN)
             && !(gyro_update_flag & (1 << IMU_SPI_SHFITS)) && !(accel_temp_update_flag & (1 << IMU_SPI_SHFITS)))
     {
@@ -558,7 +558,7 @@ void DMA2_Stream2_IRQHandler(void)
         __HAL_DMA_CLEAR_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx));
 
         //gyro read over
-        //ÍÓÂÝÒÇ¶ÁÈ¡Íê±Ï
+        //ï¿½ï¿½ï¿½ï¿½ï¿½Ç¶ï¿½È¡ï¿½ï¿½ï¿½
         if(gyro_update_flag & (1 << IMU_SPI_SHFITS))
         {
             gyro_update_flag &= ~(1 << IMU_SPI_SHFITS);
@@ -568,7 +568,7 @@ void DMA2_Stream2_IRQHandler(void)
         }
 
         //accel read over
-        //¼ÓËÙ¶È¼Æ¶ÁÈ¡Íê±Ï
+        //ï¿½ï¿½ï¿½Ù¶È¼Æ¶ï¿½È¡ï¿½ï¿½ï¿½
         if(accel_update_flag & (1 << IMU_SPI_SHFITS))
         {
             accel_update_flag &= ~(1 << IMU_SPI_SHFITS);
@@ -577,7 +577,7 @@ void DMA2_Stream2_IRQHandler(void)
             HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_SET);
         }
         //temperature read over
-        //ÎÂ¶È¶ÁÈ¡Íê±Ï
+        //ï¿½Â¶È¶ï¿½È¡ï¿½ï¿½ï¿½
         if(accel_temp_update_flag & (1 << IMU_SPI_SHFITS))
         {
             accel_temp_update_flag &= ~(1 << IMU_SPI_SHFITS);
@@ -601,7 +601,7 @@ void DMA2_Stream2_IRQHandler(void)
   * @retval         none
   */
 /**
-  * @brief          ¼ÆËãIMUÁãÆ¯
+  * @brief          ï¿½ï¿½ï¿½ï¿½IMUï¿½ï¿½Æ¯
   * @param[in]      none
   * @retval         none
   */

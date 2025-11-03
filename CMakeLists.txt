@@ -20,7 +20,7 @@ if (NOT CMAKE_BUILD_TYPE)
 endif ()
 
 # Set the project name
-set(CMAKE_PROJECT_NAME DJI_HolderControl)
+set(CMAKE_PROJECT_NAME QCar)
 
 # Include toolchain file
 include("cmake/gcc-arm-none-eabi.cmake")
@@ -67,7 +67,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         Libraries/QD4310
         ./Libraries/JY901S_IMU
         ./Libraries/PID
-        ./Libraries/Tripod
+        ./Libraries/BalanceCore
         ./temp_informality_InsTask
 )
 

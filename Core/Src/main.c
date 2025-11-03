@@ -24,7 +24,6 @@
 #include "i2c.h"
 #include "spi.h"
 #include "tim.h"
-#include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -98,7 +97,6 @@ int main(void)
   MX_CAN1_Init();
   MX_SPI1_Init();
   MX_TIM10_Init();
-  MX_USART6_UART_Init();
   MX_TIM14_Init();
   MX_TIM13_Init();
   MX_I2C3_Init();

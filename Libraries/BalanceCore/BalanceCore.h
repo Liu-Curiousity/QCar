@@ -15,6 +15,7 @@
 
 #include "QD4310.h"
 #include "PID.h"
+#include "filters.h"
 
 class BalanceCore {
 public:
@@ -41,10 +42,14 @@ public:
     void Ctrl_ISR(const float roll_angle) {
         if (!enabled) return;
 
-        auto upright_current = PID_upright.calc(roll_angle);
-        auto speed_current = PID_speed.calc(leftWheel.speed - rightWheel.speed);
-        leftWheel.setCurrent(upright_current + speed_current);
-        rightWheel.setCurrent(-upright_current - speed_current);
+        roll = wrap(roll_angle, -180.0f, 180.0f);
+        speed = speedFilter(leftWheel.speed - rightWheel.speed);
+        upright_roll = PID_speed.calc(speed);
+
+        float error_roll_angle = wrap(roll - upright_roll, -180.0f, 180.0f);
+        auto upright_current = PID_upright.calc(error_roll_angle);
+        leftWheel.setCurrent(upright_current);
+        rightWheel.setCurrent(-upright_current);
     }
 
 private:
@@ -54,6 +59,19 @@ private:
     PID PID_speed;
 
     bool enabled{false};
+    float speed{0};        // 速度,单位: rpm
+    float roll{0};         // 滚转角,单位: 度
+    float upright_roll{0}; // 直立目标滚转角,单位: 度
+
+    LowPassFilter_2_Order speedFilter{0.001, 50}; // 速度滤波器
+
+    static float wrap(float value, const float min, const float max) {
+        value = std::fmod(value - min, max - min);
+        if (value < 0) {
+            value += max - min;
+        }
+        return value + min;
+    }
 };
 
 #endif //QCAR_BALANCECORE_H

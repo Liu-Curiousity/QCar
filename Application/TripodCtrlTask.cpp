@@ -6,8 +6,6 @@
 #include "PID.h"
 #include "BalanceCore.h"
 
-constexpr static float upright_roll = 0.00f; // 直立滚转角,单位: 度
-
 extern float IMU_angle[3]; // yaw,pitch,roll
 
 QD4310 leftWheel(&hcan1, 0x00);  // 左轮电机
@@ -23,9 +21,9 @@ BalanceCore balance(
     },
     PID{
         PID::PID_type::position_type,
-        0.0f, 0.0f, 0.0f,
-        100, -100,
-        0.5, -0.5
+        0.0f, -0.0003f, 0.0f,
+        10000, -10000,
+        15, -15
     });
 
 void CAN_InterfaceInit();
@@ -74,18 +72,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
     }
 }
 
-float wrap(float value, const float min, const float max) {
-    value = std::fmod(value - min, max - min);
-    if (value < 0) {
-        value += max - min;
-    }
-    return value + min;
-}
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim == &htim14) {
         // 1000Hz
-        balance.Ctrl_ISR(wrap(IMU_angle[2] - upright_roll, -180.0f, 180.0f));
+        balance.Ctrl_ISR(IMU_angle[2]);
     } else if (htim == &htim13) {
         //33.3Hz
         // tripod.Ctrl(vision_x_pid.calc(offset_x), vision_y_pid.calc(offset_y));

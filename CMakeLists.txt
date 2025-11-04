@@ -67,6 +67,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         Libraries/QD4310
         ./Libraries/JY901S_IMU
         ./Libraries/PID
+        ./Libraries/Algo
         ./Libraries/BalanceCore
         ./temp_informality_InsTask
 )

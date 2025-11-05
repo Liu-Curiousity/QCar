@@ -39,7 +39,6 @@
 #include "bsp_imu_pwm.h"
 #include "bsp_spi.h"
 #include "BMI088driver.h"
-#include "ist8310driver.h"
 #include "math.h"
 #include "MahonyAHRS.h"
 #include "pid.h"
@@ -52,21 +51,14 @@
     {0.0f, 1.0f, 0.0f},                     \
     {0.0f, 0.0f, 1.0f}
 
-#define IST8310_BOARD_INSTALL_SPIN_MATRIX   \
-    {1.0f, 0.0f, 0.0f},                     \
-    {0.0f, 1.0f, 0.0f},                     \
-    {0.0f, 0.0f, 1.0f}
 /**
   * @brief          ��ת������,���ٶȼƺʹ�����,��������Ư,��Ϊ�豸�в�ͬ��װ��ʽ
   * @param[out]     gyro: ������Ư����ת
   * @param[out]     accel: ������Ư����ת
-  * @param[out]     mag: ������Ư����ת
   * @param[in]      bmi088: �����Ǻͼ��ٶȼ�����
-  * @param[in]      ist8310: ����������
   * @retval         none
   */
-static void imu_cali_slove(float gyro[3], float accel[3], float mag[3], bmi088_real_data_t *bmi088,
-                           ist8310_real_data_t *ist8310);
+static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bmi088);
 
 /**
   * @brief          control the temperature of bmi088
@@ -92,8 +84,8 @@ static void imu_temp_control(float temp);
   */
 static void imu_cmd_spi_dma(void);
 
-void AHRS_init(float quat[4], float accel[3], float mag[3]);
-void AHRS_update(float quat[4], float time, float gyro[3], float accel[3], float mag[3]);
+void AHRS_init(float quat[4]);
+void AHRS_update(float quat[4], float time, float gyro[3], float accel[3]);
 void get_angle(float quat[4], float *yaw, float *pitch, float *roll);
 void mpu_offset_clc(void);
 
@@ -127,10 +119,6 @@ bmi088_real_data_t bmi088_offset_data;
 float gyro_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 float accel_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 
-
-ist8310_real_data_t ist8310_real_data;
-float mag_scale_factor[3][3] = {IST8310_BOARD_INSTALL_SPIN_MATRIX};
-
 static uint8_t first_temperate;
 PID_struct_t imu_temp_pid;
 static const float timing_time = 0.001f; //tast run time , unit s.�������е�ʱ�� ��λ s
@@ -143,7 +131,6 @@ static const float fliter_num[3] = {1.929454039488895f, -0.93178349823448126f, 0
 
 float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
 float INS_accel[3] = {0.0f, 0.0f, 0.0f};
-float INS_mag[3] = {0.0f, 0.0f, 0.0f};
 float INS_quat[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 float INS_angle[3]; //euler angle, unit rad.ŷ���� ��λ rad
 
@@ -178,11 +165,11 @@ void InsTask(void const *pvParameters) {
     //        osDelay(100);
     //    }
     BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
-    imu_cali_slove(INS_gyro, INS_accel, INS_mag, &bmi088_real_data, &ist8310_real_data);
+    imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
 
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
-    AHRS_init(INS_quat, INS_accel, INS_mag);
+    AHRS_init(INS_quat);
 
     //   accel_fliter_1[0] = accel_fliter_2[0] = accel_fliter_3[0] = bmi088_real_data.accel[0];//p
     //   accel_fliter_1[1] = accel_fliter_2[1] = accel_fliter_3[1] = bmi088_real_data.accel[1];//yoll
@@ -240,7 +227,7 @@ void InsTask(void const *pvParameters) {
             imu_temp_control(bmi088_real_data.temp);
         }
 
-        imu_cali_slove(INS_gyro, INS_accel, INS_mag, &bmi088_real_data, &ist8310_real_data);
+        imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
         //���ٶȼƵ�ͨ�˲�
         accel_fliter_1[0] = accel_fliter_2[0];
         accel_fliter_2[0] = accel_fliter_3[0];
@@ -260,7 +247,7 @@ void InsTask(void const *pvParameters) {
         accel_fliter_3[2] = accel_fliter_2[2] * fliter_num[0] + accel_fliter_1[2] * fliter_num[1] + INS_accel[2] *
                             fliter_num[2];
 
-        AHRS_update(INS_quat, timing_time, INS_gyro, accel_fliter_3, INS_mag);
+        AHRS_update(INS_quat, timing_time, INS_gyro, accel_fliter_3);
         get_angle(INS_quat, INS_angle + INS_YAW_ADDRESS_OFFSET, INS_angle + INS_PITCH_ADDRESS_OFFSET,
                   INS_angle + INS_ROLL_ADDRESS_OFFSET);
         //����Ʈ
@@ -281,31 +268,26 @@ void InsTask(void const *pvParameters) {
   * @brief          ��ת������,���ٶȼƺʹ�����,��������Ư,��Ϊ�豸�в�ͬ��װ��ʽ
   * @param[out]     gyro: ������Ư����ת
   * @param[out]     accel: ������Ư����ת
-  * @param[out]     mag: ������Ư����ת
   * @param[in]      bmi088: �����Ǻͼ��ٶȼ�����
-  * @param[in]      ist8310: ����������
   * @retval         none
   */
-static void imu_cali_slove(float gyro[3], float accel[3], float mag[3], bmi088_real_data_t *bmi088,
-                           ist8310_real_data_t *ist8310) {
+static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bmi088) {
     for (uint8_t i = 0; i < 3; i++) {
         gyro[i] = bmi088->gyro[0] * gyro_scale_factor[i][0] + bmi088->gyro[1] * gyro_scale_factor[i][1] + bmi088->gyro[
                       2] * gyro_scale_factor[i][2];
         accel[i] = bmi088->accel[0] * accel_scale_factor[i][0] + bmi088->accel[1] * accel_scale_factor[i][1] + bmi088->
                    accel[2] * accel_scale_factor[i][2];
-        mag[i] = ist8310->mag[0] * mag_scale_factor[i][0] + ist8310->mag[1] * mag_scale_factor[i][1] + ist8310->mag[2] *
-                 mag_scale_factor[i][2];
     }
 }
 
-void AHRS_init(float quat[4], float accel[3], float mag[3]) {
+void AHRS_init(float quat[4]) {
     quat[0] = 1.0f;
     quat[1] = 0.0f;
     quat[2] = 0.0f;
     quat[3] = 0.0f;
 }
 
-void AHRS_update(float quat[4], float time, float gyro[3], float accel[3], float mag[3]) {
+void AHRS_update(float quat[4], float time, float gyro[3], float accel[3]) {
     MahonyAHRSupdateIMU(quat, gyro[0], gyro[1], gyro[2], accel[0], accel[1], accel[2]);
 }
 
@@ -365,15 +347,6 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         gyro_update_flag |= 1 << IMU_DR_SHFITS;
         if (imu_start_dma_flag) {
             imu_cmd_spi_dma();
-        }
-    } else if (GPIO_Pin == DRDY_IST8310_Pin) {
-        mag_update_flag |= 1 << IMU_DR_SHFITS;
-
-        if (mag_update_flag &= 1 << IMU_DR_SHFITS) {
-            mag_update_flag &= ~(1 << IMU_DR_SHFITS);
-            mag_update_flag |= (1 << IMU_SPI_SHFITS);
-
-            //            ist8310_read_mag(ist8310_real_data.mag);
         }
     } else if (GPIO_Pin == GPIO_PIN_0) {
         //wake up the task

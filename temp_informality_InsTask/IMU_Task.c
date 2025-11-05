@@ -152,8 +152,6 @@ ist8310_real_data_t ist8310_real_data;
 float mag_scale_factor[3][3] = {IST8310_BOARD_INSTALL_SPIN_MATRIX};
 float mag_offset[3];
 float mag_cali_offset[3];
-imu_chass IMU_Chass_MSG;
-imu_chass_can IMU_CHASS_CAN;
 static uint8_t first_temperate;
 PID_struct_t imu_temp_pid;
 static const float timing_time = 0.001f;   //tast run time , unit s.�������е�ʱ�� ��λ s
@@ -172,8 +170,6 @@ float INS_angle[3];      //euler angle, unit rad.ŷ���� ��λ rad
 float INS_angle_deg[3] = {0.0f, 0.0f, 0.0f};
 
 float IMU_angle[3];
-
-float imu_vision[3]={0.0f,0.0f,0.0f};
 
 float *IMU_kf_result;
 float yaw_add_one_tick=-5.00000024e-05f;
@@ -297,13 +293,13 @@ void InsTask(void const *pvParameters)
 		static int pre_tick = 0;
 		int tick = HAL_GetTick();
 		if (pre_tick)
-		yaw_offset += yaw_add_one_tick * (tick - pre_tick);
+		    yaw_offset += yaw_add_one_tick * (tick - pre_tick);
 		IMU_angle[0] = 180.0f*INS_angle[0]/PI+yaw_offset+180.0f;   //yaw_offset; //yaw
 		IMU_angle[1] = 180.0f*INS_angle[1]/PI+180.0f; //pitch
 		IMU_angle[2] = 180.0f*INS_angle[2]/PI+180.0f; //roll
 		pre_tick = tick;   
 
-     vTaskDelayUntil(&currentTime, 1);
+        vTaskDelayUntil(&currentTime, 1);
     }
 }
 

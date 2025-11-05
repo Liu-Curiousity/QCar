@@ -42,14 +42,16 @@ public:
     void Ctrl_ISR(const float roll_angle) {
         if (!enabled) return;
 
-        roll = wrap(roll_angle, -180.0f, 180.0f);
-        speed = speedFilter(leftWheel.speed - rightWheel.speed);
-        upright_roll = PID_speed.calc(speed);
+        roll = wrap(roll_angle, -180.0f, 180.0f) / 180.0f * numbers::pi_v<float>;
+        speed = (leftWheel.speed - rightWheel.speed) / 2 / 60 * numbers::pi_v<float> * 0.065f;
+        x += speed * 0.001f;
+        droll = (roll - last_roll) / 0.001f;
+        last_roll = roll;
 
-        float error_roll_angle = wrap(roll - upright_roll, -180.0f, 180.0f);
-        auto upright_current = PID_upright.calc(error_roll_angle);
-        leftWheel.setCurrent(upright_current);
-        rightWheel.setCurrent(-upright_current);
+        torque = -(K[0] * x + K[1] * speed + K[2] * roll + K[3] * droll);
+        float current = torque / 0.27;
+        leftWheel.setCurrent(current);
+        rightWheel.setCurrent(-current);
     }
 
 private:
@@ -59,11 +61,14 @@ private:
     PID PID_speed;
 
     bool enabled{false};
-    float speed{0};        // 速度,单位: rpm
-    float roll{0};         // 滚转角,单位: 度
-    float upright_roll{0}; // 直立目标滚转角,单位: 度
+    float x{0};         // 位置,单位: m
+    float speed{0};     // 速度,单位: m/s
+    float roll{0};      // 滚转角,单位: rad
+    float last_roll{0}; // 上一次滚转角,单位: rad
+    float droll{0};     // 滚转角加速度,单位: rad/s
+    float torque{0};    // 扭矩,单位: N·m
 
-    LowPassFilter_2_Order speedFilter{0.001, 50}; // 速度滤波器
+    float K[4]{-0.6124f, -0.2454f, 0.7805f, 0.0343f};
 
     static float wrap(float value, const float min, const float max) {
         value = std::fmod(value - min, max - min);

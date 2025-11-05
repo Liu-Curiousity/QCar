@@ -123,13 +123,13 @@ void InsTask(void const *pvParameters) {
     //get the handle of task
     InsTask_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
 
-    SPI1_DMA_init((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGHT);
+    SPI1_DMA_init();
 
     imu_start_dma_flag = 1;
     bmi088_offset_data.gyro[0] = -0.00105551549;
     bmi088_offset_data.gyro[1] = 0.00144814304;
     bmi088_offset_data.gyro[2] = 0.000177296082;
-    while (1) {
+    while (true) {
         currentTime = xTaskGetTickCount(); // get current time
         //wait spi DMA tansmit done
         while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS) {}

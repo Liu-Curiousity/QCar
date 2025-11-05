@@ -47,7 +47,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 )
 
 file(GLOB_RECURSE APPLICATION_C_SOURCES "./Application/*.c" "temp_informality_InsTask/*.c")
-file(GLOB_RECURSE APPLICATION_CXX_SOURCES "./Application/*.cpp")
+file(GLOB_RECURSE APPLICATION_CXX_SOURCES "./Application/*.cpp"  "temp_informality_InsTask/*.cpp")
 file(GLOB_RECURSE LIB_C_SOURCES "./Libraries/*.c")
 file(GLOB_RECURSE LIB_CXX_SOURCES "./Libraries/*.cpp")
 

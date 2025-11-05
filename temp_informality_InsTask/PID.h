@@ -1,6 +1,10 @@
 #ifndef __PID_H_
 #define __PID_H_
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "main.h"
 #include "stm32f4xx.h"
 
@@ -13,8 +17,8 @@ typedef struct
   float i_max;
   float out_max;
   
-  float ref; //Éè¶¨
-  float fdb; //·´À¡
+  float ref; //ï¿½è¶¨
+  float fdb; //ï¿½ï¿½ï¿½ï¿½
   float err[2];
 
   float p_out;
@@ -24,11 +28,15 @@ typedef struct
 }PID_struct_t;
 
 void PID_init(PID_struct_t *PID,float kp,float ki,float kd,float i_max,float out_max);
-float PID_Calc_Angle(PID_struct_t *PID, float ref, float fdb);//PIDÔËËãº¯Êý£¨Ä¿±ê£¬Êµ¼Ê)
-float PID_Calc_Speed(PID_struct_t *PID, float ref, float fdb);//PIDÔËËãº¯Êý£¨Ä¿±ê£¬Êµ¼Ê£©
-float PID_Calc_Ink(PID_struct_t *PID, float ref, float fdb);//PIDÔËËãº¯Êý£¨Ä¿±ê£¬Êµ¼Ê£©
-//float PID_Calc_Follow(PID_struct_t *PID, float ref, float fdb);//PIDÔËËãº¯Êý£¨Ä¿±ê£¬Êµ¼Ê£©
+float PID_Calc_Angle(PID_struct_t *PID, float ref, float fdb);//PIDï¿½ï¿½ï¿½ãº¯ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ê£¬Êµï¿½ï¿½)
+float PID_Calc_Speed(PID_struct_t *PID, float ref, float fdb);//PIDï¿½ï¿½ï¿½ãº¯ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ê£¬Êµï¿½Ê£ï¿½
+float PID_Calc_Ink(PID_struct_t *PID, float ref, float fdb);//PIDï¿½ï¿½ï¿½ãº¯ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ê£¬Êµï¿½Ê£ï¿½
+//float PID_Calc_Follow(PID_struct_t *PID, float ref, float fdb);//PIDï¿½ï¿½ï¿½ãº¯ï¿½ï¿½ï¿½ï¿½Ä¿ï¿½ê£¬Êµï¿½Ê£ï¿½
 int Limit_Min_Max(int value,int min,int max);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 

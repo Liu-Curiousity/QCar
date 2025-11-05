@@ -1,6 +1,10 @@
 #ifndef BMI088DRIVER_H
 #define BMI088DRIVER_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stdbool.h>
 #include "stdint.h"
 #include "main.h"
@@ -109,5 +113,9 @@ extern void get_BMI088_accel(float accel[3]);
 
 extern void BMI088_read_gyro_who_am_i(void);
 extern void BMI088_read_accel_who_am_i(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -44,6 +44,7 @@
 #include "pid.h"
 #include <stdbool.h>
 
+extern "C" {
 #define PI 3.1415926f
 #define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    //pwm����
 #define BMI088_BOARD_INSTALL_SPIN_MATRIX    \
@@ -84,8 +85,6 @@ static void imu_temp_control(float temp);
   */
 static void imu_cmd_spi_dma(void);
 
-void AHRS_init(float quat[4]);
-void AHRS_update(float quat[4], float time, float gyro[3], float accel[3]);
 void get_angle(float quat[4], float *yaw, float *pitch, float *roll);
 void mpu_offset_clc(void);
 
@@ -131,7 +130,6 @@ static const float fliter_num[3] = {1.929454039488895f, -0.93178349823448126f, 0
 
 float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
 float INS_accel[3] = {0.0f, 0.0f, 0.0f};
-float INS_quat[4] = {0.0f, 0.0f, 0.0f, 0.0f};
 float INS_angle[3]; //euler angle, unit rad.ŷ���� ��λ rad
 
 float IMU_angle[3];
@@ -160,16 +158,12 @@ void InsTask(void const *pvParameters) {
         osDelay(100);
     }
 
-    //     while(ist8310_init())
-    //    {
-    //        osDelay(100);
-    //    }
     BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
     imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
 
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
-    AHRS_init(INS_quat);
+    MahonyAHRS AHRS{1.0f / timing_time};
 
     //   accel_fliter_1[0] = accel_fliter_2[0] = accel_fliter_3[0] = bmi088_real_data.accel[0];//p
     //   accel_fliter_1[1] = accel_fliter_2[1] = accel_fliter_3[1] = bmi088_real_data.accel[1];//yoll
@@ -247,8 +241,8 @@ void InsTask(void const *pvParameters) {
         accel_fliter_3[2] = accel_fliter_2[2] * fliter_num[0] + accel_fliter_1[2] * fliter_num[1] + INS_accel[2] *
                             fliter_num[2];
 
-        AHRS_update(INS_quat, timing_time, INS_gyro, accel_fliter_3);
-        get_angle(INS_quat, INS_angle + INS_YAW_ADDRESS_OFFSET, INS_angle + INS_PITCH_ADDRESS_OFFSET,
+        AHRS.update(INS_gyro[0], INS_gyro[1], INS_gyro[2], accel_fliter_3[0], accel_fliter_3[1], accel_fliter_3[2]);
+        get_angle(AHRS.q.data(), INS_angle + INS_YAW_ADDRESS_OFFSET, INS_angle + INS_PITCH_ADDRESS_OFFSET,
                   INS_angle + INS_ROLL_ADDRESS_OFFSET);
         //����Ʈ
         static int pre_tick = 0;
@@ -278,17 +272,6 @@ static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bm
         accel[i] = bmi088->accel[0] * accel_scale_factor[i][0] + bmi088->accel[1] * accel_scale_factor[i][1] + bmi088->
                    accel[2] * accel_scale_factor[i][2];
     }
-}
-
-void AHRS_init(float quat[4]) {
-    quat[0] = 1.0f;
-    quat[1] = 0.0f;
-    quat[2] = 0.0f;
-    quat[3] = 0.0f;
-}
-
-void AHRS_update(float quat[4], float time, float gyro[3], float accel[3]) {
-    MahonyAHRSupdateIMU(quat, gyro[0], gyro[1], gyro[2], accel[0], accel[1], accel[2]);
 }
 
 //������Ԫ�ؽ������ŷ����
@@ -486,4 +469,5 @@ void mpu_offset_clc(void) {
             j++;
         }
     }
+}
 }

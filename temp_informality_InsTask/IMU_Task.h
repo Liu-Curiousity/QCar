@@ -24,6 +24,9 @@
 #ifndef IMU_TASK_H
 #define IMU_TASK_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "main.h"
 #include <stdbool.h>
@@ -63,5 +66,9 @@ extern void INS_set_cali_gyro(float cali_scale[3], float cali_offset[3]);
 extern float IMU_angle[3];
 extern float INS_angle[3];
 extern volatile bool imu_init_finish_flag;
+
+#ifdef __cplusplus
+  }
+#endif
 
 #endif

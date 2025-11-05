@@ -83,8 +83,6 @@ float INS_angle[3]; //euler angle, unit rad.
   * @retval         none
   */
 void InsTask(void const *pvParameters) {
-    portTickType currentTime;
-
     osDelay(InsTask_INIT_TIME);
 
     while (BMI088_init()) {
@@ -102,7 +100,6 @@ void InsTask(void const *pvParameters) {
 
     imu_start_dma_flag = 1;
     while (true) {
-        currentTime = xTaskGetTickCount(); // get current time
         //wait spi DMA tansmit done
         while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS) {}
 
@@ -126,8 +123,6 @@ void InsTask(void const *pvParameters) {
         AHRS.update(bmi088_real_data.gyro[0], bmi088_real_data.gyro[1], bmi088_real_data.gyro[2],
                     bmi088_real_data.accel[0], bmi088_real_data.accel[1], bmi088_real_data.accel[2]);
         get_angle(AHRS.q.data(), INS_angle, INS_angle + 1, INS_angle + 2);
-
-        vTaskDelayUntil(&currentTime, 1);
     }
 }
 

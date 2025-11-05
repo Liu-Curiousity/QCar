@@ -38,8 +38,8 @@
 #include "task.h"
 #include "bsp_imu_pwm.h"
 #include "bsp_spi.h"
-#include "BMI088driver.h"
-#include "math.h"
+#include "BMI088Driver/BMI088driver.h"
+#include <cmath>
 #include "MahonyAHRS.h"
 #include "pid.h"
 

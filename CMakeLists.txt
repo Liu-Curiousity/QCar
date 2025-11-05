@@ -41,13 +41,15 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+add_subdirectory(temp_informality_InsTask)
+
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
         # Add user defined library search paths
 )
 
-file(GLOB_RECURSE APPLICATION_C_SOURCES "./Application/*.c" "temp_informality_InsTask/*.c")
-file(GLOB_RECURSE APPLICATION_CXX_SOURCES "./Application/*.cpp"  "temp_informality_InsTask/*.cpp")
+file(GLOB_RECURSE APPLICATION_C_SOURCES "./Application/*.c")
+file(GLOB_RECURSE APPLICATION_CXX_SOURCES "./Application/*.cpp")
 file(GLOB_RECURSE LIB_C_SOURCES "./Libraries/*.c")
 file(GLOB_RECURSE LIB_CXX_SOURCES "./Libraries/*.cpp")
 
@@ -69,7 +71,6 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         ./Libraries/PID
         ./Libraries/Algo
         ./Libraries/BalanceCore
-        ./temp_informality_InsTask
 )
 
 # Add project symbols (macros)
@@ -82,4 +83,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         stm32cubemx
 
         # Add user defined libraries
+        bmi088
 )

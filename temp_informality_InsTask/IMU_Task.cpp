@@ -32,7 +32,8 @@
 #include "pid.h"
 
 extern "C" {
-#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    // pwm给定
+// TODO: 温控无法使用
+#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm) // pwm给定
 
 /**
   * @brief          control the temperature of bmi088
@@ -156,7 +157,7 @@ static void imu_temp_control(float temp) {
         if (temp > 45.0f) {
             temp_constant_time++;
             if (temp_constant_time > 200) {
-                //�ﵽ�����¶ȣ�������������Ϊһ������ʣ���������
+                //达到设置温度，将积分项设置为一半最大功率，加速收敛
                 //
                 first_temperate = 1;
                 imu_temp_pid.i_out = MPU6500_TEMP_PWM_MAX / 2.0f;
@@ -189,7 +190,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   * @retval         none
   */
 static void imu_cmd_spi_dma(void) {
-    //���������ǵ�DMA����
+    // 开启陀螺仪的DMA传输
     if ((gyro_update_flag & (1 << IMU_DR_SHFITS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) && !(
             hspi1.hdmarx->Instance->CR & DMA_SxCR_EN)
         && !(accel_update_flag & (1 << IMU_SPI_SHFITS)) && !(accel_temp_update_flag & (1 << IMU_SPI_SHFITS))) {
@@ -200,7 +201,7 @@ static void imu_cmd_spi_dma(void) {
         SPI1_DMA_enable((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGHT);
         return;
     }
-    //�������ٶȼƵ�DMA����
+    // 开启加速度计的DMA传输
     if ((accel_update_flag & (1 << IMU_DR_SHFITS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) && !(
             hspi1.hdmarx->Instance->CR & DMA_SxCR_EN)
         && !(gyro_update_flag & (1 << IMU_SPI_SHFITS)) && !(accel_temp_update_flag & (1 << IMU_SPI_SHFITS))) {

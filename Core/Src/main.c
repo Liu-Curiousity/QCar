@@ -96,8 +96,6 @@ int main(void)
   MX_CAN1_Init();
   MX_SPI1_Init();
   MX_TIM10_Init();
-  MX_TIM14_Init();
-  MX_TIM13_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */

@@ -52,7 +52,7 @@ osThreadId_t DebugTaskThreadHandle;
 const osThreadAttr_t DebugTaskThread_attributes = {
   .name = "DebugTaskThread",
   .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityHigh,
+  .priority = (osPriority_t) osPriorityAboveNormal,
 };
 /* Definitions for Ins */
 osThreadId_t InsHandle;

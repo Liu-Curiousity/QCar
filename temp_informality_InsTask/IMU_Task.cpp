@@ -117,6 +117,7 @@ void InsTask(void *argument) {
         AHRS.update(bmi088_real_data.gyro[0], bmi088_real_data.gyro[1], bmi088_real_data.gyro[2],
                     bmi088_real_data.accel[0], bmi088_real_data.accel[1], bmi088_real_data.accel[2]);
         get_angle(AHRS.q.data(), INS_angle, INS_angle + 1, INS_angle + 2);
+        xTaskNotifyGive((TaskHandle_t)TripodCtrlHandle);
     }
 }
 

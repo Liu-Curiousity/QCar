@@ -1,6 +1,5 @@
 #include "task_public.h"
 #include "main.h"
-#include "tim.h"
 #include "cmsis_os.h"
 #include "QD4310.h"
 #include "PID.h"
@@ -32,11 +31,10 @@ void TripodCtrlTask(void *argument) {
     CAN_InterfaceInit();
 
     osDelay(pdMS_TO_TICKS(1000));
-    HAL_TIM_Base_Start_IT(&htim14); // 开启陀螺仪闭环定时器
-    HAL_TIM_Base_Start_IT(&htim13); // 开启视觉闭环定时器
     balance.enable();
     while (true) {
-        osDelay(pdMS_TO_TICKS(2000));
+        while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS) {}
+        balance.Ctrl_ISR(INS_angle[2]);
     }
 }
 
@@ -69,16 +67,5 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
                 rightWheel.update(rx_data);
             }
         }
-    }
-}
-
-
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
-    if (htim == &htim14) {
-        // 1000Hz
-        balance.Ctrl_ISR(INS_angle[2]);
-    } else if (htim == &htim13) {
-        //33.3Hz
-        // tripod.Ctrl(vision_x_pid.calc(offset_x), vision_y_pid.calc(offset_y));
     }
 }

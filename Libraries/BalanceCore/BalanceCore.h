@@ -45,6 +45,7 @@ public:
         roll = wrap(roll_angle + numbers::pi_v<float>, -numbers::pi_v<float>, numbers::pi_v<float>);
         speed = (leftWheel.speed - rightWheel.speed) / 2 / 60 * numbers::pi_v<float> * 0.065f;
         x += speed * 0.001f;
+        x=std::clamp(x, -0.07f, 0.07f);
         droll = (roll - last_roll) / 0.001f;
         last_roll = roll;
 
@@ -68,7 +69,8 @@ private:
     float droll{0};     // 滚转角加速度,单位: rad/s
     float torque{0};    // 扭矩,单位: N·m
 
-    float K[4]{-0.6124f, -0.2454f, 0.7805f, 0.0343f};
+    float K[4]{-1.1180, -0.3602, 0.8670, 0.0391};
+    // float K[4]{-4.0825, -0.8916, 1.3302, 0.0820}; // 带载(台灯开关)参数
 
     static float wrap(float value, const float min, const float max) {
         value = std::fmod(value - min, max - min);

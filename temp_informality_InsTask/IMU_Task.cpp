@@ -42,7 +42,6 @@
 #include "math.h"
 #include "MahonyAHRS.h"
 #include "pid.h"
-#include <stdbool.h>
 
 extern "C" {
 #define PI 3.1415926f
@@ -109,8 +108,6 @@ volatile uint8_t accel_temp_update_flag = 0;
 volatile uint8_t mag_update_flag = 0;
 volatile uint8_t imu_start_dma_flag = 0;
 
-volatile bool imu_init_finish_flag = 0;
-
 bmi088_real_data_t bmi088_real_data;
 bmi088_real_data_t bmi088_offset_data;
 
@@ -148,7 +145,6 @@ float yaw_offset;
   * @retval         none
   */
 void InsTask(void const *pvParameters) {
-    uint16_t count = 0;
     portTickType currentTime;
 
     osDelay(InsTask_INIT_TIME);
@@ -157,27 +153,18 @@ void InsTask(void const *pvParameters) {
         osDelay(100);
     }
 
-    BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
-    imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
+    // BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
+    // imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
+    //   accel_fliter_1[0] = accel_fliter_2[0] = accel_fliter_3[0] = bmi088_real_data.accel[0];//p
+    //   accel_fliter_1[1] = accel_fliter_2[1] = accel_fliter_3[1] = bmi088_real_data.accel[1];//yoll
+    //   accel_fliter_1[2] = accel_fliter_2[2] = accel_fliter_3[2] = bmi088_real_data.accel[2];//z
 
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
     MahonyAHRS AHRS{1.0f / timing_time};
 
-    //   accel_fliter_1[0] = accel_fliter_2[0] = accel_fliter_3[0] = bmi088_real_data.accel[0];//p
-    //   accel_fliter_1[1] = accel_fliter_2[1] = accel_fliter_3[1] = bmi088_real_data.accel[1];//yoll
-    //   accel_fliter_1[2] = accel_fliter_2[2] = accel_fliter_3[2] = bmi088_real_data.accel[2];//z
-
     //get the handle of task
-    //��ȡ��ǰ�������������
     InsTask_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
-
-    //set spi frequency
-    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_8;
-
-    if (HAL_SPI_Init(&hspi1) != HAL_OK) {
-        Error_Handler();
-    }
 
     SPI1_DMA_init((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGHT);
 
@@ -186,19 +173,10 @@ void InsTask(void const *pvParameters) {
     bmi088_offset_data.gyro[1] = 0.00144814304;
     bmi088_offset_data.gyro[2] = 0.000177296082;
     while (1) {
-        //        IMU_task_add++;
         currentTime = xTaskGetTickCount(); //��ǰϵͳʱ��
         //wait spi DMA tansmit done
         //�ȴ�SPI DMA����
         while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS) {}
-
-        if (!imu_init_finish_flag)
-            count++;
-
-        if (!imu_init_finish_flag && count > 500) {
-            imu_init_finish_flag = 1;
-            count = 700;
-        }
 
         if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
             gyro_update_flag &= ~(1 << IMU_UPDATE_SHFITS);

@@ -64,7 +64,6 @@ extern "C" {
 //#define imu_roll IMU_angle[2]
 extern float IMU_angle[3];
 extern float INS_angle[3];
-extern volatile bool imu_init_finish_flag;
 
 #ifdef __cplusplus
   }

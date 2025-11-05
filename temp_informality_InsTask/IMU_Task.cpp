@@ -22,16 +22,15 @@
   */
 
 #include "IMU_Task.h"
+#include "task_public.h"
 #include "cmsis_os.h"
 #include "task.h"
 #include "bsp_imu_pwm.h"
 #include "bsp_spi.h"
 #include "BMI088Driver/BMI088driver.h"
-#include <cmath>
 #include "MahonyAHRS.h"
 #include "pid.h"
 
-extern "C" {
 // TODO: 温控无法使用
 #define IMU_temp_PWM(pwm)  imu_pwm_set(pwm) // pwm给定
 
@@ -52,8 +51,6 @@ static void imu_cmd_spi_dma(void);
 void get_angle(float quat[4], float *yaw, float *pitch, float *roll);
 
 extern SPI_HandleTypeDef hspi1;
-
-static TaskHandle_t InsTask_local_handler;
 
 uint8_t gyro_dma_rx_buf[SPI_DMA_GYRO_LENGHT];
 uint8_t gyro_dma_tx_buf[SPI_DMA_GYRO_LENGHT] = {0x82, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
@@ -78,11 +75,11 @@ PID_struct_t imu_temp_pid;
 float INS_angle[3]; //euler angle, unit rad.
 
 /**
-  * @brief          imu task, init bmi088, ist8310, calculate the euler angle
-  * @param[in]      pvParameters: NULL
+  * @brief          imu task, init bmi088, calculate the euler angle
+  * @param[in]      argument: NULL
   * @retval         none
   */
-void InsTask(void const *pvParameters) {
+void InsTask(void *argument) {
     osDelay(InsTask_INIT_TIME);
 
     while (BMI088_init()) {
@@ -92,9 +89,6 @@ void InsTask(void const *pvParameters) {
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
     MahonyAHRS AHRS{1000};
-
-    //get the handle of task
-    InsTask_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
 
     SPI1_DMA_init();
 
@@ -184,7 +178,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
   * @param[in]      none
   * @retval         none
   */
-static void imu_cmd_spi_dma(void) {
+static void imu_cmd_spi_dma() {
     // 开启陀螺仪的DMA传输
     if ((gyro_update_flag & (1 << IMU_DR_SHFITS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) && !(
             hspi1.hdmarx->Instance->CR & DMA_SxCR_EN)
@@ -220,7 +214,7 @@ static void imu_cmd_spi_dma(void) {
     }
 }
 
-void DMA2_Stream2_IRQHandler(void) {
+extern "C" void DMA2_Stream2_IRQHandler() {
     if (__HAL_DMA_GET_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx)) != RESET) {
         __HAL_DMA_CLEAR_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx));
 
@@ -252,10 +246,9 @@ void DMA2_Stream2_IRQHandler(void) {
         if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
             if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
                 static BaseType_t xHigherPriorityTaskWoken;
-                vTaskNotifyGiveFromISR(InsTask_local_handler, &xHigherPriorityTaskWoken);
+                vTaskNotifyGiveFromISR((TaskHandle_t)InsHandle, &xHigherPriorityTaskWoken);
                 portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
             }
         }
     }
-}
 }

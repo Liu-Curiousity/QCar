@@ -18,10 +18,17 @@ extern "C" {
 #endif
 
 /**=======================================C头文件内容======================================**/
+#include "cmsis_os2.h"
+
 //任务句柄和任务函数声明
 //任务函数必须在此声明(在extern "C"块中),否则在app_freertos.c中找不到该函数符号
 void DebugTask(void *argument);
+void InsTask(void *argument);
 void TripodCtrlTask(void *argument);
+
+extern osThreadId_t InsHandle;
+extern osThreadId_t DebugTaskThreadHandle;
+extern osThreadId_t TripodCtrlHandle;
 /**======================================================================================**/
 
 #ifdef __cplusplus

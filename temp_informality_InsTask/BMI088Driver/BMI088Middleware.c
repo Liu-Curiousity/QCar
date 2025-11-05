@@ -1,5 +1,5 @@
 #include "BMI088Middleware.h"
-#include "main.h"
+#include "spi.h"
 #include "cmsis_os.h"
 extern SPI_HandleTypeDef hspi1;
 

@@ -62,7 +62,6 @@ extern "C" {
 //#define imu_yaw IMU_angle[0]
 //#define imu_pitch IMU_angle[1]
 //#define imu_roll IMU_angle[2]
-extern void INS_set_cali_gyro(float cali_scale[3], float cali_offset[3]);
 extern float IMU_angle[3];
 extern float INS_angle[3];
 extern volatile bool imu_init_finish_flag;

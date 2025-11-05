@@ -90,7 +90,6 @@ void mpu_offset_clc(void);
 
 extern SPI_HandleTypeDef hspi1;
 
-
 static TaskHandle_t InsTask_local_handler;
 
 uint8_t gyro_dma_rx_buf[SPI_DMA_GYRO_LENGHT];
@@ -331,14 +330,6 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         if (imu_start_dma_flag) {
             imu_cmd_spi_dma();
         }
-    } else if (GPIO_Pin == GPIO_PIN_0) {
-        //wake up the task
-        //��������
-        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
-            static BaseType_t xHigherPriorityTaskWoken;
-            vTaskNotifyGiveFromISR(InsTask_local_handler, &xHigherPriorityTaskWoken);
-            portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-        }
     }
 }
 
@@ -421,7 +412,11 @@ void DMA2_Stream2_IRQHandler(void) {
         imu_cmd_spi_dma();
 
         if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
-            __HAL_GPIO_EXTI_GENERATE_SWIT(GPIO_PIN_0);
+            if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+                static BaseType_t xHigherPriorityTaskWoken;
+                vTaskNotifyGiveFromISR(InsTask_local_handler, &xHigherPriorityTaskWoken);
+                portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+            }
         }
     }
 }

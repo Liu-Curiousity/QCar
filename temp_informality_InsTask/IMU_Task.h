@@ -28,8 +28,7 @@
 extern "C" {
 #endif
 
-#include "main.h"
-#include <stdbool.h>
+#include <stdint.h>
 
 #define SPI_DMA_GYRO_LENGHT       8
 #define SPI_DMA_ACCEL_LENGHT      9
@@ -55,10 +54,6 @@ extern "C" {
 
 #define InsTask_INIT_TIME 7 //����ʼ���� delay һ��ʱ��
 
-#define INS_YAW_ADDRESS_OFFSET    0
-#define INS_PITCH_ADDRESS_OFFSET  1
-#define INS_ROLL_ADDRESS_OFFSET   2
-
 //#define imu_yaw IMU_angle[0]
 //#define imu_pitch IMU_angle[1]
 //#define imu_roll IMU_angle[2]
@@ -66,7 +61,7 @@ extern float IMU_angle[3];
 extern float INS_angle[3];
 
 #ifdef __cplusplus
-  }
+}
 #endif
 
 #endif

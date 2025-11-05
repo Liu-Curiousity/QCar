@@ -13,32 +13,14 @@
   *  V1.0.0     Dec-26-2018     RM              1. done
   *  V2.0.0     Nov-11-2019     RM              1. support bmi088, but don't support mpu6500
   *
-  @verbatim
-  ==============================================================================
-
-  ==============================================================================
-  @endverbatim
-  ****************************(C) COPYRIGHT 2019 DJI****************************
-  //---------------------------�����ǳ��������ͷ�ڽ�����-----------------------------------//
-  *2022.7.02 �����ȵ�Ҫ�� ����ܲ�����
-  *1�����ڵĴ���yaw�������Ʈ��� ������ô������ܽ�������Ǵ�����������������ǰ�ڵ���
-  *Ʈʮ�ֳ��󣨸ó�һ��debugֵ������Ʈ1�ȶ࣬ʮ�ֳ���
-  *2�����ô����ƾ��ǳ�ʼ�������Ʋ��Ұ�ist8310_read_mag(ist8310_real_data.mag)����ȡ��ע��
-  *�������� ����ȡ��ע�Ϳ���Ч�� Ȼ�����������Ϊʲô�������ˣ����ţ�
-  *3���Աȹٷ�����ᷢ�ֹٷ�������gyro_update_flag����IMU_NOTIFY_SHFITS
-  *���������� �������ﳭ�����ó���IMU_UPDATE_SHFITS ��������Ϊʲô ���ԸĻ�ȥ���ԣ�΢Ц.jpg��
-  *4���Ǹ��ٷ����ԵĽ����Ʈ�Ĵ���û������ ��ֻҪϸ������ �ͻᷢ��ֵ����û�������������ٷ��궨����
-  *�������������У׼������������ ���ǲ�û�е����Ǹ�У׼���� ��֮���ǹٷ���������ûдҲ��֪����
-  *�����ڸ�ʲô���Ƿ���ʹ���ˣ�
-  *5���䰮���� Զ�������� ����
   */
 #include "IMU_Task.h"
-#include "main.h"
 #include "cmsis_os.h"
 #include "task.h"
 #include "bsp_imu_pwm.h"
 #include "bsp_spi.h"
 #include "BMI088Driver/BMI088driver.h"
+#include "filter/filters.h"
 #include <cmath>
 #include "MahonyAHRS.h"
 #include "pid.h"
@@ -65,21 +47,11 @@ static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bm
   * @param[in]      temp: the temperature of bmi088
   * @retval         none
   */
-/**
-  * @brief          ����bmi088���¶�
-  * @param[in]      temp:bmi088���¶�
-  * @retval         none
-  */
 static void imu_temp_control(float temp);
 
 /**
   * @brief          open the SPI DMA accord to the value of imu_update_flag
   * @param[in]      none
-  * @retval         none
-  */
-/**
-  * @brief          ����imu_update_flag��ֵ����SPI DMA
-  * @param[in]      temp:bmi088���¶�
   * @retval         none
   */
 static void imu_cmd_spi_dma(void);
@@ -94,7 +66,6 @@ static TaskHandle_t InsTask_local_handler;
 uint8_t gyro_dma_rx_buf[SPI_DMA_GYRO_LENGHT];
 uint8_t gyro_dma_tx_buf[SPI_DMA_GYRO_LENGHT] = {0x82, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
-
 uint8_t accel_dma_rx_buf[SPI_DMA_ACCEL_LENGHT];
 uint8_t accel_dma_tx_buf[SPI_DMA_ACCEL_LENGHT] = {0x92, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
@@ -105,7 +76,6 @@ uint8_t accel_temp_dma_tx_buf[SPI_DMA_ACCEL_TEMP_LENGHT] = {0xA2, 0xFF, 0xFF, 0x
 volatile uint8_t gyro_update_flag = 0;
 volatile uint8_t accel_update_flag = 0;
 volatile uint8_t accel_temp_update_flag = 0;
-volatile uint8_t mag_update_flag = 0;
 volatile uint8_t imu_start_dma_flag = 0;
 
 bmi088_real_data_t bmi088_real_data;
@@ -116,13 +86,11 @@ float accel_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 
 static uint8_t first_temperate;
 PID_struct_t imu_temp_pid;
-static const float timing_time = 0.001f; //tast run time , unit s.�������е�ʱ�� ��λ s
+static const float timing_time = 0.001f; //tast run time , unit s.
 
-//���ٶȼƵ�ͨ�˲�
-static float accel_fliter_1[3] = {0.0f, 0.0f, 0.0f};
-static float accel_fliter_2[3] = {0.0f, 0.0f, 0.0f};
-static float accel_fliter_3[3] = {0.0f, 0.0f, 0.0f};
-static const float fliter_num[3] = {1.929454039488895f, -0.93178349823448126f, 0.002329458745586203f};
+LowPassFilter_2_Order accel_filter_x(0.001f, 7.7f);
+LowPassFilter_2_Order accel_filter_y(0.001f, 7.7f);
+LowPassFilter_2_Order accel_filter_z(0.001f, 7.7f);
 
 float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
 float INS_accel[3] = {0.0f, 0.0f, 0.0f};
@@ -139,11 +107,6 @@ float yaw_offset;
   * @param[in]      pvParameters: NULL
   * @retval         none
   */
-/**
-  * @brief          imu����, ��ʼ�� bmi088, ist8310, ����ŷ����
-  * @param[in]      pvParameters: NULL
-  * @retval         none
-  */
 void InsTask(void const *pvParameters) {
     portTickType currentTime;
 
@@ -152,12 +115,6 @@ void InsTask(void const *pvParameters) {
     while (BMI088_init()) {
         osDelay(100);
     }
-
-    // BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
-    // imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
-    //   accel_fliter_1[0] = accel_fliter_2[0] = accel_fliter_3[0] = bmi088_real_data.accel[0];//p
-    //   accel_fliter_1[1] = accel_fliter_2[1] = accel_fliter_3[1] = bmi088_real_data.accel[1];//yoll
-    //   accel_fliter_1[2] = accel_fliter_2[2] = accel_fliter_3[2] = bmi088_real_data.accel[2];//z
 
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
@@ -173,9 +130,8 @@ void InsTask(void const *pvParameters) {
     bmi088_offset_data.gyro[1] = 0.00144814304;
     bmi088_offset_data.gyro[2] = 0.000177296082;
     while (1) {
-        currentTime = xTaskGetTickCount(); //��ǰϵͳʱ��
+        currentTime = xTaskGetTickCount(); // get current time
         //wait spi DMA tansmit done
-        //�ȴ�SPI DMA����
         while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS) {}
 
         if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
@@ -199,36 +155,22 @@ void InsTask(void const *pvParameters) {
         }
 
         imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
-        //���ٶȼƵ�ͨ�˲�
-        accel_fliter_1[0] = accel_fliter_2[0];
-        accel_fliter_2[0] = accel_fliter_3[0];
+        // 对加速度计数据进行滤波
+        INS_accel[0] = accel_filter_x(INS_accel[0]);
+        INS_accel[1] = accel_filter_y(INS_accel[1]);
+        INS_accel[2] = accel_filter_z(INS_accel[2]);
 
-        accel_fliter_3[0] = accel_fliter_2[0] * fliter_num[0] + accel_fliter_1[0] * fliter_num[1] + INS_accel[0] *
-                            fliter_num[2];
-
-        accel_fliter_1[1] = accel_fliter_2[1];
-        accel_fliter_2[1] = accel_fliter_3[1];
-
-        accel_fliter_3[1] = accel_fliter_2[1] * fliter_num[0] + accel_fliter_1[1] * fliter_num[1] + INS_accel[1] *
-                            fliter_num[2];
-
-        accel_fliter_1[2] = accel_fliter_2[2];
-        accel_fliter_2[2] = accel_fliter_3[2];
-
-        accel_fliter_3[2] = accel_fliter_2[2] * fliter_num[0] + accel_fliter_1[2] * fliter_num[1] + INS_accel[2] *
-                            fliter_num[2];
-
-        AHRS.update(INS_gyro[0], INS_gyro[1], INS_gyro[2], accel_fliter_3[0], accel_fliter_3[1], accel_fliter_3[2]);
-        get_angle(AHRS.q.data(), INS_angle + INS_YAW_ADDRESS_OFFSET, INS_angle + INS_PITCH_ADDRESS_OFFSET,
-                  INS_angle + INS_ROLL_ADDRESS_OFFSET);
-        //����Ʈ
+        AHRS.update(INS_gyro[0], INS_gyro[1], INS_gyro[2], INS_accel[0], INS_accel[1], INS_accel[2]);
+        get_angle(AHRS.q.data(), INS_angle, INS_angle + 1, INS_angle + 2);
+        // 零飘补偿
         static int pre_tick = 0;
         int tick = HAL_GetTick();
-        if (pre_tick)
+        if (pre_tick) {
             yaw_offset += yaw_add_one_tick * (tick - pre_tick);
-        IMU_angle[0] = 180.0f * INS_angle[0] / PI + yaw_offset + 180.0f; //yaw_offset; //yaw
-        IMU_angle[1] = 180.0f * INS_angle[1] / PI + 180.0f;              //pitch
-        IMU_angle[2] = 180.0f * INS_angle[2] / PI + 180.0f;              //roll
+            IMU_angle[0] = 180.0f * INS_angle[0] / PI + yaw_offset + 180.0f; //yaw_offset; //yaw
+            IMU_angle[1] = 180.0f * INS_angle[1] / PI + 180.0f;              //pitch
+            IMU_angle[2] = 180.0f * INS_angle[2] / PI + 180.0f;              //roll
+        }
         pre_tick = tick;
 
         vTaskDelayUntil(&currentTime, 1);
@@ -263,11 +205,6 @@ void get_angle(float q[4], float *yaw, float *pitch, float *roll) {
   * @param[in]      temp: the temperature of bmi088
   * @retval         none
   */
-/**
-  * @brief          ����bmi088���¶�
-  * @param[in]      temp:bmi088���¶�
-  * @retval         none
-  */
 static void imu_temp_control(float temp) {
     uint16_t tempPWM;
     static uint8_t temp_constant_time = 0;
@@ -279,7 +216,6 @@ static void imu_temp_control(float temp) {
         tempPWM = (uint16_t)imu_temp_pid.output;
         IMU_temp_PWM(tempPWM);
     } else {
-        //��û�дﵽ���õ��¶ȣ�һֱ����ʼ���
         //in beginning, max power
         if (temp > 45.0f) {
             temp_constant_time++;
@@ -314,11 +250,6 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 /**
   * @brief          open the SPI DMA accord to the value of imu_update_flag
   * @param[in]      none
-  * @retval         none
-  */
-/**
-  * @brief          ����imu_update_flag��ֵ����SPI DMA
-  * @param[in]      temp:bmi088���¶�
   * @retval         none
   */
 static void imu_cmd_spi_dma(void) {
@@ -362,7 +293,6 @@ void DMA2_Stream2_IRQHandler(void) {
         __HAL_DMA_CLEAR_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx));
 
         //gyro read over
-        //�����Ƕ�ȡ���
         if (gyro_update_flag & (1 << IMU_SPI_SHFITS)) {
             gyro_update_flag &= ~(1 << IMU_SPI_SHFITS);
             gyro_update_flag |= (1 << IMU_UPDATE_SHFITS);
@@ -371,7 +301,6 @@ void DMA2_Stream2_IRQHandler(void) {
         }
 
         //accel read over
-        //���ٶȼƶ�ȡ���
         if (accel_update_flag & (1 << IMU_SPI_SHFITS)) {
             accel_update_flag &= ~(1 << IMU_SPI_SHFITS);
             accel_update_flag |= (1 << IMU_UPDATE_SHFITS);
@@ -379,7 +308,6 @@ void DMA2_Stream2_IRQHandler(void) {
             HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_SET);
         }
         //temperature read over
-        //�¶ȶ�ȡ���
         if (accel_temp_update_flag & (1 << IMU_SPI_SHFITS)) {
             accel_temp_update_flag &= ~(1 << IMU_SPI_SHFITS);
             accel_temp_update_flag |= (1 << IMU_UPDATE_SHFITS);
@@ -401,11 +329,6 @@ void DMA2_Stream2_IRQHandler(void) {
 
 /**
   * @brief          calculate IMU Zero_drift
-  * @param[in]      none
-  * @retval         none
-  */
-/**
-  * @brief          ����IMU��Ư
   * @param[in]      none
   * @retval         none
   */

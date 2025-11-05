@@ -1,46 +1,38 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       InsTask.c/h
+  * @file       IMU_task.c/h
   * @brief      use bmi088 to calculate the euler angle. no use ist8310, so only
   *             enable data ready pin to save cpu time.enalbe bmi088 data ready
   *             enable spi DMA to save the time spi transmit
-  *             ��Ҫ����������bmi088��������ist8310�������̬���㣬�ó�ŷ���ǣ�
-  *             �ṩͨ��bmi088��data ready �ж�����ⲿ�������������ݵȴ��ӳ�
-  *             ͨ��DMA��SPI�����ԼCPUʱ��.
+  *             主要利用陀螺仪bmi088，磁力计ist8310，完成姿态解算，得出欧拉角，
+  *             提供通过bmi088的data ready 中断完成外部触发，减少数据等待延迟
+  *             通过DMA的SPI传输节约CPU时间.
   * @note
   * @history
   *  Version    Date            Author          Modification
   *  V1.0.0     Dec-26-2018     RM              1. done
   *  V2.0.0     Nov-11-2019     RM              1. support bmi088, but don't support mpu6500
   *
+  @verbatim
+  ==============================================================================
+
+  ==============================================================================
+  @endverbatim
+  ****************************(C) COPYRIGHT 2019 DJI****************************
   */
+
 #include "IMU_Task.h"
 #include "cmsis_os.h"
 #include "task.h"
 #include "bsp_imu_pwm.h"
 #include "bsp_spi.h"
 #include "BMI088Driver/BMI088driver.h"
-#include "filter/filters.h"
 #include <cmath>
 #include "MahonyAHRS.h"
 #include "pid.h"
 
 extern "C" {
-#define PI 3.1415926f
-#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    //pwm����
-#define BMI088_BOARD_INSTALL_SPIN_MATRIX    \
-    {1.0f, 0.0f, 0.0f},                     \
-    {0.0f, 1.0f, 0.0f},                     \
-    {0.0f, 0.0f, 1.0f}
-
-/**
-  * @brief          ��ת������,���ٶȼƺʹ�����,��������Ư,��Ϊ�豸�в�ͬ��װ��ʽ
-  * @param[out]     gyro: ������Ư����ת
-  * @param[out]     accel: ������Ư����ת
-  * @param[in]      bmi088: �����Ǻͼ��ٶȼ�����
-  * @retval         none
-  */
-static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bmi088);
+#define IMU_temp_PWM(pwm)  imu_pwm_set(pwm)                    // pwm给定
 
 /**
   * @brief          control the temperature of bmi088
@@ -79,20 +71,10 @@ volatile uint8_t imu_start_dma_flag = 0;
 
 bmi088_real_data_t bmi088_real_data;
 
-float gyro_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
-float accel_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
-
 static uint8_t first_temperate;
 PID_struct_t imu_temp_pid;
-static const float timing_time = 0.001f; //tast run time , unit s.
 
-LowPassFilter_2_Order accel_filter_x(0.001f, 7.7f);
-LowPassFilter_2_Order accel_filter_y(0.001f, 7.7f);
-LowPassFilter_2_Order accel_filter_z(0.001f, 7.7f);
-
-float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
-float INS_accel[3] = {0.0f, 0.0f, 0.0f};
-float INS_angle[3]; //euler angle, unit rad.ŷ���� ��λ rad
+float INS_angle[3]; //euler angle, unit rad.
 
 /**
   * @brief          imu task, init bmi088, ist8310, calculate the euler angle
@@ -110,7 +92,7 @@ void InsTask(void const *pvParameters) {
 
     PID_init(&imu_temp_pid,TEMPERATURE_PID_KP, TEMPERATURE_PID_KI, TEMPERATURE_PID_KD, TEMPERATURE_PID_MAX_OUT,
              TEMPERATURE_PID_MAX_IOUT);
-    MahonyAHRS AHRS{1.0f / timing_time};
+    MahonyAHRS AHRS{1000};
 
     //get the handle of task
     InsTask_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
@@ -140,36 +122,14 @@ void InsTask(void const *pvParameters) {
             imu_temp_control(bmi088_real_data.temp);
         }
 
-        imu_cali_slove(INS_gyro, INS_accel, &bmi088_real_data);
-        // 对加速度计数据进行滤波
-        INS_accel[0] = accel_filter_x(INS_accel[0]);
-        INS_accel[1] = accel_filter_y(INS_accel[1]);
-        INS_accel[2] = accel_filter_z(INS_accel[2]);
-
-        AHRS.update(INS_gyro[0], INS_gyro[1], INS_gyro[2], INS_accel[0], INS_accel[1], INS_accel[2]);
+        AHRS.update(bmi088_real_data.gyro[0], bmi088_real_data.gyro[1], bmi088_real_data.gyro[2],
+                    bmi088_real_data.accel[0], bmi088_real_data.accel[1], bmi088_real_data.accel[2]);
         get_angle(AHRS.q.data(), INS_angle, INS_angle + 1, INS_angle + 2);
 
         vTaskDelayUntil(&currentTime, 1);
     }
 }
 
-/**
-  * @brief          ��ת������,���ٶȼƺʹ�����,��������Ư,��Ϊ�豸�в�ͬ��װ��ʽ
-  * @param[out]     gyro: ������Ư����ת
-  * @param[out]     accel: ������Ư����ת
-  * @param[in]      bmi088: �����Ǻͼ��ٶȼ�����
-  * @retval         none
-  */
-static void imu_cali_slove(float gyro[3], float accel[3], bmi088_real_data_t *bmi088) {
-    for (uint8_t i = 0; i < 3; i++) {
-        gyro[i] = bmi088->gyro[0] * gyro_scale_factor[i][0] + bmi088->gyro[1] * gyro_scale_factor[i][1] + bmi088->gyro[
-                      2] * gyro_scale_factor[i][2];
-        accel[i] = bmi088->accel[0] * accel_scale_factor[i][0] + bmi088->accel[1] * accel_scale_factor[i][1] + bmi088->
-                   accel[2] * accel_scale_factor[i][2];
-    }
-}
-
-//������Ԫ�ؽ������ŷ����
 void get_angle(float q[4], float *yaw, float *pitch, float *roll) {
     *yaw = atan2f(2.0f * (q[0] * q[3] + q[1] * q[2]), 2.0f * (q[0] * q[0] + q[1] * q[1]) - 1.0f);
     *pitch = asinf(-2.0f * (q[1] * q[3] - q[0] * q[2]));

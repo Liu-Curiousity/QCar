@@ -37,7 +37,7 @@ extern "C" {
 
 #define IMU_DR_SHFITS        0
 #define IMU_SPI_SHFITS       1
-#define IMU_UPDATE_SHFITS        2
+#define IMU_UPDATE_SHFITS    2
 
 
 #define BMI088_GYRO_RX_BUF_DATA_OFFSET  1
@@ -54,10 +54,6 @@ extern "C" {
 
 #define InsTask_INIT_TIME 7 //����ʼ���� delay һ��ʱ��
 
-//#define imu_yaw IMU_angle[0]
-//#define imu_pitch IMU_angle[1]
-//#define imu_roll IMU_angle[2]
-extern float IMU_angle[3];
 extern float INS_angle[3];
 
 #ifdef __cplusplus

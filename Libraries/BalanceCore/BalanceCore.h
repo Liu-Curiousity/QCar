@@ -42,7 +42,7 @@ public:
     void Ctrl_ISR(const float roll_angle) {
         if (!enabled) return;
 
-        roll = wrap(roll_angle, -180.0f, 180.0f) / 180.0f * numbers::pi_v<float>;
+        roll = wrap(roll_angle + numbers::pi_v<float>, -numbers::pi_v<float>, numbers::pi_v<float>);
         speed = (leftWheel.speed - rightWheel.speed) / 2 / 60 * numbers::pi_v<float> * 0.065f;
         x += speed * 0.001f;
         droll = (roll - last_roll) / 0.001f;

@@ -57,7 +57,6 @@ static void imu_temp_control(float temp);
 static void imu_cmd_spi_dma(void);
 
 void get_angle(float quat[4], float *yaw, float *pitch, float *roll);
-void mpu_offset_clc(void);
 
 extern SPI_HandleTypeDef hspi1;
 
@@ -79,7 +78,6 @@ volatile uint8_t accel_temp_update_flag = 0;
 volatile uint8_t imu_start_dma_flag = 0;
 
 bmi088_real_data_t bmi088_real_data;
-bmi088_real_data_t bmi088_offset_data;
 
 float gyro_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 float accel_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
@@ -95,12 +93,6 @@ LowPassFilter_2_Order accel_filter_z(0.001f, 7.7f);
 float INS_gyro[3] = {0.0f, 0.0f, 0.0f};
 float INS_accel[3] = {0.0f, 0.0f, 0.0f};
 float INS_angle[3]; //euler angle, unit rad.ŷ���� ��λ rad
-
-float IMU_angle[3];
-
-float yaw_add_one_tick = -5.00000024e-05f;
-float yaw_offset;
-
 
 /**
   * @brief          imu task, init bmi088, ist8310, calculate the euler angle
@@ -126,9 +118,6 @@ void InsTask(void const *pvParameters) {
     SPI1_DMA_init();
 
     imu_start_dma_flag = 1;
-    bmi088_offset_data.gyro[0] = -0.00105551549;
-    bmi088_offset_data.gyro[1] = 0.00144814304;
-    bmi088_offset_data.gyro[2] = 0.000177296082;
     while (true) {
         currentTime = xTaskGetTickCount(); // get current time
         //wait spi DMA tansmit done
@@ -137,9 +126,6 @@ void InsTask(void const *pvParameters) {
         if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
             gyro_update_flag &= ~(1 << IMU_UPDATE_SHFITS);
             BMI088_gyro_read_over(gyro_dma_rx_buf + BMI088_GYRO_RX_BUF_DATA_OFFSET, bmi088_real_data.gyro);
-            bmi088_real_data.gyro[0] -= bmi088_offset_data.gyro[0];
-            bmi088_real_data.gyro[1] -= bmi088_offset_data.gyro[1];
-            bmi088_real_data.gyro[2] -= bmi088_offset_data.gyro[2];
         }
         if (accel_update_flag & (1 << IMU_UPDATE_SHFITS)) {
             accel_update_flag &= ~(1 << IMU_UPDATE_SHFITS);
@@ -162,16 +148,6 @@ void InsTask(void const *pvParameters) {
 
         AHRS.update(INS_gyro[0], INS_gyro[1], INS_gyro[2], INS_accel[0], INS_accel[1], INS_accel[2]);
         get_angle(AHRS.q.data(), INS_angle, INS_angle + 1, INS_angle + 2);
-        // 零飘补偿
-        static int pre_tick = 0;
-        int tick = HAL_GetTick();
-        if (pre_tick) {
-            yaw_offset += yaw_add_one_tick * (tick - pre_tick);
-            IMU_angle[0] = 180.0f * INS_angle[0] / PI + yaw_offset + 180.0f; //yaw_offset; //yaw
-            IMU_angle[1] = 180.0f * INS_angle[1] / PI + 180.0f;              //pitch
-            IMU_angle[2] = 180.0f * INS_angle[2] / PI + 180.0f;              //roll
-        }
-        pre_tick = tick;
 
         vTaskDelayUntil(&currentTime, 1);
     }
@@ -323,46 +299,6 @@ void DMA2_Stream2_IRQHandler(void) {
                 vTaskNotifyGiveFromISR(InsTask_local_handler, &xHigherPriorityTaskWoken);
                 portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
             }
-        }
-    }
-}
-
-/**
-  * @brief          calculate IMU Zero_drift
-  * @param[in]      none
-  * @retval         none
-  */
-void mpu_offset_clc(void) {
-    static uint16_t i = 0, j = 0;
-    while (i < 3000 || j < 3000) {
-        if (gyro_update_flag & (1 << IMU_UPDATE_SHFITS)) {
-            if (i < 3000) {
-                gyro_update_flag &= ~(1 << IMU_UPDATE_SHFITS);
-                BMI088_gyro_read_over(gyro_dma_rx_buf + BMI088_GYRO_RX_BUF_DATA_OFFSET, bmi088_real_data.gyro);
-                bmi088_offset_data.gyro[0] += bmi088_real_data.gyro[0];
-                bmi088_offset_data.gyro[1] += bmi088_real_data.gyro[1];
-                bmi088_offset_data.gyro[2] += bmi088_real_data.gyro[2];
-            } else if (i == 3000) {
-                bmi088_offset_data.gyro[0] = bmi088_offset_data.gyro[0] / 3000.0f;
-                bmi088_offset_data.gyro[1] = bmi088_offset_data.gyro[1] / 3000.0f;
-                bmi088_offset_data.gyro[2] = bmi088_offset_data.gyro[2] / 3000.0f;
-            }
-            i++;
-        }
-        if (accel_update_flag & (1 << IMU_UPDATE_SHFITS)) {
-            if (j < 3000) {
-                accel_update_flag &= ~(1 << IMU_UPDATE_SHFITS);
-                BMI088_accel_read_over(accel_dma_rx_buf + BMI088_ACCEL_RX_BUF_DATA_OFFSET, bmi088_real_data.accel,
-                                       &bmi088_real_data.time);
-                bmi088_offset_data.accel[0] += bmi088_real_data.accel[0];
-                bmi088_offset_data.accel[1] += bmi088_real_data.accel[1];
-                bmi088_offset_data.accel[2] += bmi088_real_data.accel[2];
-            } else if (j == 3000) {
-                bmi088_offset_data.accel[0] = bmi088_offset_data.accel[0] / 3000.0f;
-                bmi088_offset_data.accel[1] = bmi088_offset_data.accel[1] / 3000.0f;
-                bmi088_offset_data.accel[2] = bmi088_offset_data.accel[2] / 3000.0f;
-            }
-            j++;
         }
     }
 }

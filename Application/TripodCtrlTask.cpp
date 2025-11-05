@@ -6,7 +6,7 @@
 #include "PID.h"
 #include "BalanceCore.h"
 
-extern float IMU_angle[3]; // yaw,pitch,roll
+extern float INS_angle[3]; // yaw,pitch,roll
 
 QD4310 leftWheel(&hcan1, 0x00);  // 左轮电机
 QD4310 rightWheel(&hcan1, 0x01); // 右轮电机
@@ -76,7 +76,7 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan) {
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     if (htim == &htim14) {
         // 1000Hz
-        balance.Ctrl_ISR(IMU_angle[2]);
+        balance.Ctrl_ISR(INS_angle[2]);
     } else if (htim == &htim13) {
         //33.3Hz
         // tripod.Ctrl(vision_x_pid.calc(offset_x), vision_y_pid.calc(offset_y));
